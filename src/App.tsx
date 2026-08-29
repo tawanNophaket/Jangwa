@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Block, BlockDraft, FocusDayLog, Priority, Task, ToastItem } from "./types";
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { seedBlocks, seedTasks } from "./utils/seed";
@@ -68,6 +68,10 @@ export default function App() {
   const [selected, setSelected] = useState(() => new Date());
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const resetTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -163,6 +167,22 @@ export default function App() {
     toast("ล้างงานที่เสร็จแล้ว");
   };
 
+  /* ---------- ล้างข้อมูลทั้งหมด (ยืนยัน 2 จังหวะ) ---------- */
+  const resetAll = () => {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      window.clearTimeout(resetTimer.current);
+      resetTimer.current = window.setTimeout(() => setConfirmReset(false), 3500);
+      return;
+    }
+    window.clearTimeout(resetTimer.current);
+    setBlocks({});
+    setTasks([]);
+    setFocus({});
+    setConfirmReset(false);
+    toast("ล้างข้อมูลแล้ว — เริ่มวางแผนใหม่ได้เลย");
+  };
+
   /* ---------- focus ---------- */
   const handleFocusComplete = (mins: number) => {
     setFocus((prev) => ({
@@ -232,8 +252,27 @@ export default function App() {
         </aside>
       </main>
 
-      <footer className="relative z-10 pb-8 text-center text-xs text-muted">
-        จังหวะ — วางแผนวันนี้ให้ดี แล้วทุกนาทีจะมีจังหวะของมัน · ข้อมูลทั้งหมดบันทึกอัตโนมัติในเบราว์เซอร์ของคุณ
+      <footer className="relative z-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pb-8 pt-2 text-xs text-muted">
+        <span className="flex items-center gap-2">
+          <span className="relative flex h-2 w-2" aria-hidden>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#3E8A4E] opacity-45" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#3E8A4E]" />
+          </span>
+          บันทึกอัตโนมัติในเครื่องนี้ · ไม่ต้องล็อกอิน
+        </span>
+        <span className="hidden h-3 w-px bg-line-strong sm:block" aria-hidden />
+        <span>จังหวะ — ทุกนาทีมีจังหวะของมัน</span>
+        <span className="hidden h-3 w-px bg-line-strong sm:block" aria-hidden />
+        <button
+          onClick={resetAll}
+          className={`rounded-md px-2 py-1 font-medium transition-all duration-200 ${
+            confirmReset
+              ? "anim-pop bg-accent text-[#FFF6F0] shadow-card"
+              : "underline decoration-line-strong underline-offset-4 hover:text-accent"
+          }`}
+        >
+          {confirmReset ? "คลิกอีกครั้งเพื่อยืนยันการล้าง" : "ล้างข้อมูลทั้งหมด"}
+        </button>
       </footer>
 
       <BlockModal
