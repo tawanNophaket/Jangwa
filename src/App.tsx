@@ -11,6 +11,7 @@ import {
   thaiDateLong,
   uid,
 } from "./utils/time";
+import { chime } from "./utils/chime";
 import TopBar from "./components/TopBar";
 import StatsStrip from "./components/StatsStrip";
 import WeekStrip from "./components/WeekStrip";
@@ -185,6 +186,7 @@ export default function App() {
 
   /* ---------- focus ---------- */
   const handleFocusComplete = (mins: number) => {
+    chime();
     setFocus((prev) => ({
       ...prev,
       [todayKey]: {

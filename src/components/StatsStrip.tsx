@@ -21,7 +21,8 @@ function Stat({
   return (
     <div className="min-w-0 px-4 py-4 sm:px-6">
       <div
-        className={`tabular truncate font-display text-[26px] font-bold leading-none ${
+        key={value}
+        className={`tabular anim-pop truncate font-display text-[26px] font-bold leading-none ${
           accent ? "text-accent" : "text-ink"
         }`}
       >
