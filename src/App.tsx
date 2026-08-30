@@ -12,7 +12,7 @@ import {
   uid,
 } from "./utils/time";
 import { chime } from "./utils/chime";
-import TopBar from "./components/TopBar";
+import Header from "./components/Header";
 import StatsStrip from "./components/StatsStrip";
 import WeekStrip from "./components/WeekStrip";
 import Timeline from "./components/Timeline";
@@ -20,17 +20,18 @@ import BlockModal, { type ModalState } from "./components/BlockModal";
 import FocusTimer from "./components/FocusTimer";
 import TaskList from "./components/TaskList";
 import ToastStack from "./components/Toast";
+import { IconLogo, IconPlus } from "./components/Icons";
 
 /** หน้าปัดนาฬิกาขนาดใหญ่หมุนช้า ๆ เป็นฉากหลัง */
 function DialBackground() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed -right-44 -top-44 z-0 hidden h-[600px] w-[600px] text-ink opacity-[0.05] sm:block"
+      className="pointer-events-none fixed -right-40 -top-40 z-0 hidden h-[560px] w-[560px] text-ink opacity-[0.045] md:block"
     >
       <svg viewBox="0 0 200 200" className="spin-slower h-full w-full">
         <circle cx="100" cy="100" r="98" fill="none" stroke="currentColor" strokeWidth="0.6" />
-        <circle cx="100" cy="100" r="68" fill="none" stroke="currentColor" strokeWidth="0.35" />
+        <circle cx="100" cy="100" r="66" fill="none" stroke="currentColor" strokeWidth="0.35" />
         {Array.from({ length: 60 }, (_, i) => {
           const a = (i * 6 * Math.PI) / 180;
           const r1 = i % 5 === 0 ? 87 : 93;
@@ -46,8 +47,8 @@ function DialBackground() {
             />
           );
         })}
-        <line x1="100" y1="100" x2="100" y2="32" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="100" y1="100" x2="146" y2="121" stroke="currentColor" strokeWidth="0.8" strokeLinecap="round" />
+        <line x1="100" y1="100" x2="100" y2="34" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="100" y1="100" x2="144" y2="121" stroke="currentColor" strokeWidth="0.8" strokeLinecap="round" />
         <circle cx="100" cy="100" r="3.2" fill="currentColor" />
       </svg>
     </div>
@@ -56,23 +57,15 @@ function DialBackground() {
 
 export default function App() {
   const [theme, setTheme] = useLocalStorage<"light" | "dark">("jangwa.theme", "light");
-  const [blocks, setBlocks] = useLocalStorage<Record<string, Block[]>>(
-    "jangwa.blocks.v1",
-    seedBlocks
-  );
+  const [blocks, setBlocks] = useLocalStorage<Record<string, Block[]>>("jangwa.blocks.v1", seedBlocks);
   const [tasks, setTasks] = useLocalStorage<Task[]>("jangwa.tasks.v1", seedTasks);
-  const [focus, setFocus] = useLocalStorage<Record<string, FocusDayLog>>(
-    "jangwa.focus.v1",
-    () => ({})
-  );
+  const [focus, setFocus] = useLocalStorage<Record<string, FocusDayLog>>("jangwa.focus.v1", () => ({}));
 
   const [selected, setSelected] = useState(() => new Date());
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
-  const resetTimer = useRef<number | undefined>(undefined);
-
-  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
+  const resetTimer = useRef<number>(0);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -94,11 +87,9 @@ export default function App() {
   const todayFocus = focus[todayKey] ?? { minutes: 0, sessions: 0 };
   const tasksDone = tasks.filter((t) => t.done).length;
 
-  const openCreate = (start: number) =>
-    setModal({ dateLabel: thaiDateLong(selected), start, block: null });
+  const openCreate = (start: number) => setModal({ dateLabel: thaiDateLong(selected), start, block: null });
 
-  const openEdit = (b: Block) =>
-    setModal({ dateLabel: thaiDateLong(selected), start: b.start, block: b });
+  const openEdit = (b: Block) => setModal({ dateLabel: thaiDateLong(selected), start: b.start, block: b });
 
   const handleSave = (d: BlockDraft) => {
     if (!modal) return;
@@ -112,12 +103,10 @@ export default function App() {
       }
       return {
         ...prev,
-        [selKey]: [...list, { id: uid(), done: false, ...d }].sort(
-          (a, b) => a.start - b.start
-        ),
+        [selKey]: [...list, { id: uid(), done: false, ...d }].sort((a, b) => a.start - b.start),
       };
     });
-    toast(modal.block ? "บันทึกการแก้ไขแล้ว" : `เพิ่ม "${d.title}" ลงตารางแล้ว`);
+    toast(modal.block ? "บันทึกการแก้ไขแล้ว" : `เพิ่ม “${d.title}” ลงตารางแล้ว`);
     setModal(null);
   };
 
@@ -133,9 +122,7 @@ export default function App() {
   const toggleBlockDone = (id: string) => {
     setBlocks((prev) => ({
       ...prev,
-      [selKey]: (prev[selKey] ?? []).map((b) =>
-        b.id === id ? { ...b, done: !b.done } : b
-      ),
+      [selKey]: (prev[selKey] ?? []).map((b) => (b.id === id ? { ...b, done: !b.done } : b)),
     }));
   };
 
@@ -151,10 +138,7 @@ export default function App() {
 
   /* ---------- tasks ---------- */
   const addTask = (title: string, priority: Priority) => {
-    setTasks((prev) => [
-      { id: uid(), title, done: false, priority, createdAt: Date.now() },
-      ...prev,
-    ]);
+    setTasks((prev) => [{ id: uid(), title, done: false, priority, createdAt: Date.now() }, ...prev]);
     toast("เพิ่มสิ่งที่ต้องทำแล้ว");
   };
   const toggleTask = (id: string) =>
@@ -200,82 +184,103 @@ export default function App() {
   return (
     <div className="min-h-screen font-sans text-ink">
       <DialBackground />
-      <TopBar
-        theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-        onAdd={handleTopAdd}
-      />
 
-      <main className="mx-auto grid max-w-[1180px] items-start gap-5 px-4 pb-8 pt-5 lg:grid-cols-[minmax(0,1fr)_350px] lg:px-6">
-        <div className="reveal lg:col-span-2">
-          <StatsStrip
+      <div className="mx-auto max-w-[1120px] px-4 pb-32 sm:px-6 lg:pb-10">
+        <div className="reveal">
+          <Header
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+            date={selected}
             plannedMin={plannedMin}
             doneBlocks={doneBlocks}
             totalBlocks={dayBlocks.length}
-            focusMin={todayFocus.minutes}
-            tasksDone={tasksDone}
-            tasksTotal={tasks.length}
           />
         </div>
 
-        <section className="flex min-w-0 flex-col gap-5">
-          <div className="reveal" style={{ animationDelay: "90ms" }}>
-            <WeekStrip selected={selected} onSelect={setSelected} blocks={blocks} />
+        <main className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-4">
+            <div className="reveal" style={{ animationDelay: "80ms" }}>
+              <StatsStrip
+                plannedMin={plannedMin}
+                doneBlocks={doneBlocks}
+                totalBlocks={dayBlocks.length}
+                focusMin={todayFocus.minutes}
+                tasksDone={tasksDone}
+                tasksTotal={tasks.length}
+                blocks={dayBlocks}
+              />
+            </div>
+            <div className="reveal" style={{ animationDelay: "160ms" }}>
+              <Timeline
+                date={selected}
+                blocks={dayBlocks}
+                onSelectDate={setSelected}
+                onSlotClick={openCreate}
+                onBlockClick={openEdit}
+                onToggleDone={toggleBlockDone}
+              />
+            </div>
           </div>
-          <div className="reveal" style={{ animationDelay: "180ms" }}>
-            <Timeline
-              date={selected}
-              blocks={dayBlocks}
-              onSelectDate={setSelected}
-              onSlotClick={openCreate}
-              onBlockClick={openEdit}
-              onToggleDone={toggleBlockDone}
-            />
-          </div>
-        </section>
 
-        <aside className="flex flex-col gap-5">
-          <div className="reveal" style={{ animationDelay: "130ms" }}>
-            <FocusTimer
-              sessions={todayFocus.sessions}
-              focusMinutes={todayFocus.minutes}
-              onCompleteFocus={handleFocusComplete}
-            />
-          </div>
-          <div className="reveal" style={{ animationDelay: "220ms" }}>
-            <TaskList
-              tasks={tasks}
-              onAdd={addTask}
-              onToggle={toggleTask}
-              onDelete={deleteTask}
-              onClearDone={clearDoneTasks}
-            />
-          </div>
-        </aside>
-      </main>
+          <aside className="min-w-0 space-y-4">
+            <div className="reveal" style={{ animationDelay: "120ms" }}>
+              <WeekStrip selected={selected} onSelect={setSelected} blocks={blocks} />
+            </div>
+            <div className="reveal" style={{ animationDelay: "200ms" }}>
+              <FocusTimer
+                sessions={todayFocus.sessions}
+                focusMinutes={todayFocus.minutes}
+                onCompleteFocus={handleFocusComplete}
+              />
+            </div>
+            <div className="reveal" style={{ animationDelay: "280ms" }}>
+              <TaskList
+                tasks={tasks}
+                onAdd={addTask}
+                onToggle={toggleTask}
+                onDelete={deleteTask}
+                onClearDone={clearDoneTasks}
+              />
+            </div>
+          </aside>
+        </main>
 
-      <footer className="relative z-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pb-8 pt-2 text-xs text-muted">
-        <span className="flex items-center gap-2">
-          <span className="relative flex h-2 w-2" aria-hidden>
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#3E8A4E] opacity-45" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#3E8A4E]" />
+        <footer className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] font-medium text-muted">
+          <span className="flex items-center gap-2">
+            <span className="relative flex h-2 w-2" aria-hidden>
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-45" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
+            </span>
+            บันทึกอัตโนมัติในเครื่องนี้ · ไม่ต้องล็อกอิน
           </span>
-          บันทึกอัตโนมัติในเครื่องนี้ · ไม่ต้องล็อกอิน
-        </span>
-        <span className="hidden h-3 w-px bg-line-strong sm:block" aria-hidden />
-        <span>จังหวะ — ทุกนาทีมีจังหวะของมัน</span>
-        <span className="hidden h-3 w-px bg-line-strong sm:block" aria-hidden />
-        <button
-          onClick={resetAll}
-          className={`rounded-md px-2 py-1 font-medium transition-all duration-200 ${
-            confirmReset
-              ? "anim-pop bg-accent text-[#FFF6F0] shadow-card"
-              : "underline decoration-line-strong underline-offset-4 hover:text-accent"
-          }`}
-        >
-          {confirmReset ? "คลิกอีกครั้งเพื่อยืนยันการล้าง" : "ล้างข้อมูลทั้งหมด"}
-        </button>
-      </footer>
+          <span className="hidden h-3 w-px bg-line-strong sm:block" aria-hidden />
+          <span className="flex items-center gap-1.5">
+            <IconLogo className="h-3.5 w-3.5" />
+            จังหวะ — ทุกนาทีมีจังหวะของมัน
+          </span>
+          <span className="hidden h-3 w-px bg-line-strong sm:block" aria-hidden />
+          <button
+            onClick={resetAll}
+            className={`press rounded-md px-2 py-1 font-semibold transition-all duration-200 ${
+              confirmReset
+                ? "anim-pop bg-accent text-accent-ink shadow-card"
+                : "underline decoration-line-strong underline-offset-4 hover:text-accent"
+            }`}
+          >
+            {confirmReset ? "คลิกอีกครั้งเพื่อยืนยันการล้าง" : "ล้างข้อมูลทั้งหมด"}
+          </button>
+        </footer>
+      </div>
+
+      {/* FAB สำหรับมือถือ */}
+      <button
+        onClick={handleTopAdd}
+        aria-label="เพิ่มกิจกรรม"
+        className="anim-fab press fixed bottom-6 right-5 z-50 flex h-14 items-center gap-2 rounded-full bg-ink pl-4 pr-5 font-display text-sm font-bold text-paper shadow-lift lg:hidden"
+      >
+        <IconPlus className="h-5 w-5 text-accent" strokeWidth={2.6} />
+        วางแผน
+      </button>
 
       <BlockModal
         state={modal}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type TouchEvent as ReactTouchEvent } from "react";
 import type { Block } from "../types";
 import { catById } from "../types";
 import {
@@ -14,13 +14,7 @@ import {
   sameDay,
   thaiDateLong,
 } from "../utils/time";
-import {
-  IconCalendar,
-  IconCheck,
-  IconChevronLeft,
-  IconChevronRight,
-  IconPlus,
-} from "./Icons";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconPlus } from "./Icons";
 
 interface Props {
   date: Date;
@@ -34,7 +28,6 @@ interface Props {
 const HOURS = Array.from({ length: HOUR_END - HOUR_START + 1 }, (_, i) => HOUR_START + i);
 const GRID_H = (HOUR_END - HOUR_START) * HOUR_PX;
 
-/** จัดวางบล็อกทับซ้อนให้เป็นคอลัมน์ในกลุ่มเดียวกัน */
 function layoutBlocks(blocks: Block[]) {
   const sorted = [...blocks].sort((a, b) => a.start - b.start || a.end - b.end);
   const placed = new Map<string, { col: number; cols: number }>();
@@ -79,6 +72,7 @@ export default function Timeline({
   onToggleDone,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const key = dateKey(date);
   const isToday = sameDay(date, new Date());
 
@@ -95,14 +89,13 @@ export default function Timeline({
     return () => window.clearInterval(t);
   }, []);
 
-  // เลื่อนไปที่เวลาปัจจุบันเมื่อเปิดดูวันนี้
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     if (sameDay(date, new Date())) {
       const n = new Date();
       const m = n.getHours() * 60 + n.getMinutes();
-      el.scrollTop = Math.max(0, ((m - HOUR_START * 60) / 60) * HOUR_PX - 150);
+      el.scrollTop = Math.max(0, ((m - HOUR_START * 60) / 60) * HOUR_PX - 140);
     } else {
       el.scrollTop = 0;
     }
@@ -121,79 +114,83 @@ export default function Timeline({
     onSlotClick(clamp(snapped, HOUR_START * 60, HOUR_END * 60 - 30));
   };
 
-  const showNowLine =
-    isToday && nowMin >= HOUR_START * 60 && nowMin <= HOUR_END * 60;
+  /* ปัดซ้าย/ขวา บนมือถือเพื่อเปลี่ยนวัน */
+  const onTouchStart = (e: ReactTouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e: ReactTouchEvent<HTMLDivElement>) => {
+    if (!touchStart.current) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.current.x;
+    const dy = t.clientY - touchStart.current.y;
+    touchStart.current = null;
+    if (Math.abs(dx) > 64 && Math.abs(dy) < 48) {
+      onSelectDate(addDays(date, dx < 0 ? 1 : -1));
+    }
+  };
+
+  const showNowLine = isToday && nowMin >= HOUR_START * 60 && nowMin <= HOUR_END * 60;
 
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-panel shadow-card">
-      <header className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-        <div className="flex items-center gap-1.5">
+      <header className="flex flex-wrap items-center gap-2 border-b border-line px-3.5 py-2.5 sm:px-4 sm:py-3">
+        <div className="flex items-center gap-1">
           <button
             onClick={() => onSelectDate(addDays(date, -1))}
             aria-label="วันก่อนหน้า"
-            className="grid h-8 w-8 place-items-center rounded-md border border-line text-muted transition-colors hover:bg-soft hover:text-ink"
+            className="press grid h-9 w-9 place-items-center rounded-md border border-line text-muted hover:bg-soft hover:text-ink"
           >
             <IconChevronLeft className="h-4 w-4" />
           </button>
           <button
             onClick={() => onSelectDate(addDays(date, 1))}
             aria-label="วันถัดไป"
-            className="grid h-8 w-8 place-items-center rounded-md border border-line text-muted transition-colors hover:bg-soft hover:text-ink"
+            className="press grid h-9 w-9 place-items-center rounded-md border border-line text-muted hover:bg-soft hover:text-ink"
           >
             <IconChevronRight className="h-4 w-4" />
           </button>
           <button
             onClick={() => onSelectDate(new Date())}
-            className={`h-8 rounded-md border px-2.5 text-xs font-semibold transition-colors ${
-              isToday
-                ? "border-ink bg-ink text-paper"
-                : "border-line text-muted hover:bg-soft hover:text-ink"
+            className={`press h-9 rounded-md border px-3 text-xs font-bold ${
+              isToday ? "border-ink bg-ink text-paper" : "border-line text-muted hover:bg-soft hover:text-ink"
             }`}
           >
             วันนี้
           </button>
         </div>
-
-        <h2 className="font-display text-lg font-semibold leading-none">
-          {thaiDateLong(date)}
-        </h2>
-
-        <div className="tabular ml-auto text-xs text-muted">
-          วางแผน <b className="font-display text-ink">{fmtDuration(planned)}</b>
-          <span className="mx-1.5 text-line-strong">·</span>
-          เสร็จ{" "}
-          <b className="font-display text-ink">
-            {doneCount}/{blocks.length}
-          </b>
+        <h2 className="font-display text-[15px] font-semibold leading-none">{thaiDateLong(date)}</h2>
+        <div className="tabular ml-auto rounded-md bg-soft px-2.5 py-1 text-[11px] font-semibold text-muted">
+          {fmtDuration(planned)} · เสร็จ {doneCount}/{blocks.length}
         </div>
       </header>
 
-      <div ref={scrollRef} className="scroll-slim max-h-[560px] overflow-y-auto">
+      <div
+        ref={scrollRef}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        className="scroll-slim max-h-[58dvh] overflow-y-auto lg:max-h-[600px]"
+      >
         <div className="flex pt-3 pr-2">
-          {/* gutter ชั่วโมง */}
-          <div className="w-14 shrink-0">
+          <div className="w-12 shrink-0 sm:w-14">
             {HOURS.map((h) => (
               <div key={h} className="relative" style={{ height: HOUR_PX }}>
-                <span className="tabular absolute -top-[7px] right-2.5 font-display text-[11px] font-medium text-muted">
+                <span className="tabular absolute -top-[7px] right-2 font-display text-[10.5px] font-semibold text-muted sm:right-2.5 sm:text-[11px]">
                   {pad2(h)}:00
                 </span>
               </div>
             ))}
           </div>
 
-          {/* พื้นที่ตาราง */}
           <div
             className="relative min-w-0 flex-1 cursor-copy"
             style={{ height: GRID_H }}
             onClick={handleSlotClick}
-            title="คลิกเพื่อเพิ่มกิจกรรม"
+            title="แตะที่ช่องเวลาเพื่อเพิ่มกิจกรรม"
           >
             {HOURS.map((h, i) => (
               <div key={h}>
-                <div
-                  className="pointer-events-none absolute inset-x-0 border-t border-line"
-                  style={{ top: i * HOUR_PX }}
-                />
+                <div className="pointer-events-none absolute inset-x-0 border-t border-line" style={{ top: i * HOUR_PX }} />
                 {h < HOUR_END && (
                   <div
                     className="pointer-events-none absolute inset-x-0 border-t border-dashed border-line/70"
@@ -203,12 +200,11 @@ export default function Timeline({
               </div>
             ))}
 
-            {/* บล็อกกิจกรรม */}
             {blocks.map((b) => {
               const cat = catById(b.category);
               const p = placed.get(b.id) ?? { col: 0, cols: 1 };
               const top = ((b.start - HOUR_START * 60) / 60) * HOUR_PX + 2;
-              const height = Math.max(((b.end - b.start) / 60) * HOUR_PX - 5, 22);
+              const height = Math.max(((b.end - b.start) / 60) * HOUR_PX - 5, 24);
               const leftPct = (p.col / p.cols) * 100;
               const widthPct = 100 / p.cols;
 
@@ -227,8 +223,8 @@ export default function Timeline({
                       onBlockClick(b);
                     }
                   }}
-                  className={`group absolute cursor-pointer overflow-hidden rounded-md border transition-all duration-200 hover:z-30 hover:-translate-y-px hover:shadow-lift ${
-                    b.done ? "opacity-60" : ""
+                  className={`group absolute cursor-pointer overflow-hidden rounded-md border transition-all duration-200 hover:z-30 hover:-translate-y-0.5 hover:shadow-lift active:scale-[0.99] ${
+                    b.done ? "opacity-55" : ""
                   }`}
                   style={{
                     top,
@@ -236,27 +232,19 @@ export default function Timeline({
                     left: `calc(${leftPct}% + 3px)`,
                     width: `calc(${widthPct}% - 7px)`,
                     background: `color-mix(in srgb, ${cat.color} 9%, var(--panel))`,
-                    borderColor: `color-mix(in srgb, ${cat.color} 32%, var(--line))`,
+                    borderColor: `color-mix(in srgb, ${cat.color} 34%, var(--line))`,
                     zIndex: 10,
                   }}
                 >
-                  <span
-                    className="absolute bottom-0 left-0 top-0 w-[3px]"
-                    style={{ background: cat.color }}
-                    aria-hidden
-                  />
-                  <span className="flex h-full min-h-0 flex-col px-2.5 py-1.5 pl-3.5">
-                    <span
-                      className={`truncate text-[13px] font-semibold leading-snug ${
-                        b.done ? "line-through" : ""
-                      }`}
-                    >
+                  <span className="absolute bottom-0 left-0 top-0 w-[3px]" style={{ background: cat.color }} aria-hidden />
+                  <span className="flex h-full min-h-0 flex-col px-2 py-1.5 pl-3">
+                    <span className={`truncate text-[13px] font-semibold leading-snug ${b.done ? "line-through" : ""}`}>
                       {b.title}
                     </span>
                     {height >= 50 && (
-                      <span className="tabular truncate text-[11px] text-muted">
-                        {minutesToLabel(b.start)} – {minutesToLabel(b.end)} ·{" "}
-                        {cat.label}
+                      <span className="tabular mt-0.5 flex items-center gap-1 truncate text-[10.5px] font-medium text-muted">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: cat.color }} />
+                        {minutesToLabel(b.start)}–{minutesToLabel(b.end)} · {cat.label}
                       </span>
                     )}
                   </span>
@@ -266,20 +254,19 @@ export default function Timeline({
                       e.stopPropagation();
                       onToggleDone(b.id);
                     }}
-                    className={`absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full border transition-all duration-200 ${
+                    className={`press absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full border transition-all duration-200 ${
                       b.done
                         ? "border-transparent text-white"
-                        : "border-line-strong bg-panel/70 text-transparent hover:border-accent hover:text-accent lg:opacity-0 lg:group-hover:opacity-100"
+                        : "border-line-strong bg-panel/80 text-transparent hover:border-accent hover:text-accent lg:opacity-0 lg:group-hover:opacity-100"
                     }`}
                     style={b.done ? { background: cat.color } : undefined}
                   >
-                    <IconCheck className="h-3 w-3" strokeWidth={3} />
+                    <IconCheck className="h-3.5 w-3.5" strokeWidth={3} />
                   </button>
                 </div>
               );
             })}
 
-            {/* เส้นเวลาปัจจุบัน */}
             {showNowLine && (
               <div
                 className="pointer-events-none absolute inset-x-0 z-30"
@@ -288,34 +275,35 @@ export default function Timeline({
                 <div className="relative h-[2px] bg-accent">
                   <span className="absolute -left-1 -top-[3px] h-2 w-2 rounded-full bg-accent" />
                   <span className="absolute -left-1 -top-[3px] h-2 w-2 animate-ping rounded-full bg-accent opacity-60" />
-                  <span className="tabular absolute -top-[9px] left-2 rounded-sm bg-accent px-1.5 py-px font-display text-[10px] font-semibold text-white">
+                  <span className="tabular absolute -top-[10px] left-2 rounded-sm bg-accent px-1.5 py-px font-display text-[10px] font-bold text-accent-ink">
                     {minutesToLabel(nowMin)}
                   </span>
                 </div>
               </div>
             )}
 
-            {/* empty state */}
             {blocks.length === 0 && (
               <div className="absolute left-1/2 top-20 z-20 w-[88%] max-w-sm -translate-x-1/2">
-                <div className="rounded-lg border-2 border-dashed border-line-strong bg-panel/80 px-6 py-8 text-center backdrop-blur-sm">
-                  <IconCalendar className="mx-auto h-7 w-7 text-muted" />
-                  <p className="mt-3 font-display text-[15px] font-semibold">
-                    วันนี้ยังว่างอยู่
-                  </p>
+                <div className="rounded-lg border-2 border-dashed border-line-strong bg-panel/85 px-6 py-8 text-center backdrop-blur-sm">
+                  <svg viewBox="0 0 48 48" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" className="mx-auto h-10 w-10">
+                    <circle cx="24" cy="24" r="17" />
+                    <path d="M24 14v10l7 4" />
+                    <path d="M24 3.5v3M24 41.5v3M3.5 24h3M41.5 24h3" strokeWidth="2.4" />
+                  </svg>
+                  <p className="mt-3 font-display text-[15px] font-bold">วันนี้ยังว่างอยู่</p>
                   <p className="mt-1 text-[13px] leading-relaxed text-muted">
-                    คลิกที่ช่องเวลาใดก็ได้เพื่อวางกิจกรรมแรก
+                    แตะที่ช่องเวลาใดก็ได้เพื่อวางกิจกรรม
                     <br />
-                    หรือเริ่มจากกิจกรรมเช้า 9 โมง
+                    หรือเริ่มจากช่วงเช้า 9 โมง
                   </p>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       onSlotClick(540);
                     }}
-                    className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-4 text-[13px] font-semibold text-[#FFF6F0] transition-all hover:bg-accent-deep active:translate-y-px"
+                    className="press mt-4 inline-flex h-10 items-center gap-1.5 rounded-md bg-accent px-4 text-[13px] font-bold text-accent-ink hover:bg-accent-deep"
                   >
-                    <IconPlus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    <IconPlus className="h-4 w-4" strokeWidth={2.5} />
                     เพิ่มกิจกรรมแรก
                   </button>
                 </div>
@@ -324,6 +312,10 @@ export default function Timeline({
           </div>
         </div>
       </div>
+
+      <footer className="border-t border-line px-4 py-2 text-center text-[10.5px] font-medium text-muted lg:hidden">
+        ปัดซ้าย–ขวาเพื่อเปลี่ยนวัน · แตะช่องเวลาเพื่อเพิ่มกิจกรรม
+      </footer>
     </section>
   );
 }

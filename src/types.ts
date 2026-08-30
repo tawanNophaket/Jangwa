@@ -13,12 +13,12 @@ export interface Category {
 }
 
 export const CATEGORIES: Category[] = [
-  { id: "deep", label: "งานลึก", color: "#E23D00" },
-  { id: "work", label: "งานทั่วไป", color: "#2264A8" },
-  { id: "learn", label: "เรียนรู้", color: "#C08A0B" },
-  { id: "health", label: "สุขภาพ", color: "#3E8A4E" },
-  { id: "personal", label: "ส่วนตัว", color: "#A94E8C" },
-  { id: "rest", label: "พักผ่อน", color: "#7C8394" },
+  { id: "deep", label: "งานลึก", color: "#7C3AED" },
+  { id: "work", label: "งานทั่วไป", color: "#0E7490" },
+  { id: "learn", label: "เรียนรู้", color: "#C77D0A" },
+  { id: "health", label: "สุขภาพ", color: "#15803D" },
+  { id: "personal", label: "ส่วนตัว", color: "#C02678" },
+  { id: "rest", label: "พักผ่อน", color: "#64748B" },
 ];
 
 export function catById(id: CategoryId): Category {
@@ -45,9 +45,9 @@ export interface BlockDraft {
 export type Priority = 1 | 2 | 3;
 
 export const PRIORITIES: { value: Priority; label: string; color: string }[] = [
-  { value: 3, label: "สำคัญมาก", color: "#E23D00" },
-  { value: 2, label: "ปานกลาง", color: "#C08A0B" },
-  { value: 1, label: "ทั่วไป", color: "#7C8394" },
+  { value: 3, label: "สำคัญมาก", color: "#D9414E" },
+  { value: 2, label: "ปานกลาง", color: "#C77D0A" },
+  { value: 1, label: "ทั่วไป", color: "#64748B" },
 ];
 
 export interface Task {

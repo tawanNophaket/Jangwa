@@ -1,4 +1,7 @@
+import type { Block } from "../types";
+import { CATEGORIES, catById } from "../types";
 import { fmtDuration } from "../utils/time";
+import { IconBolt, IconCalendar, IconCheckCircle, IconListChecks } from "./Icons";
 
 interface Props {
   plannedMin: number;
@@ -7,29 +10,33 @@ interface Props {
   focusMin: number;
   tasksDone: number;
   tasksTotal: number;
+  blocks: Block[];
 }
 
-function Stat({
+function Tile({
+  icon,
   label,
   value,
   accent,
 }: {
+  icon: React.ReactNode;
   label: string;
   value: string;
   accent?: boolean;
 }) {
   return (
-    <div className="min-w-0 px-4 py-4 sm:px-6">
+    <div className="min-w-[132px] snap-start rounded-lg border border-line bg-panel px-3.5 py-3 shadow-card sm:min-w-0">
+      <div className="flex items-center gap-1.5 text-muted">
+        {icon}
+        <span className="text-[10.5px] font-semibold tracking-[0.06em]">{label}</span>
+      </div>
       <div
         key={value}
-        className={`tabular anim-pop truncate font-display text-[26px] font-bold leading-none ${
+        className={`tabular anim-pop mt-1.5 truncate font-display text-[22px] font-bold leading-none sm:text-2xl ${
           accent ? "text-accent" : "text-ink"
         }`}
       >
         {value}
-      </div>
-      <div className="mt-1.5 text-[11px] font-medium tracking-[0.08em] text-muted">
-        {label}
       </div>
     </div>
   );
@@ -42,28 +49,67 @@ export default function StatsStrip({
   focusMin,
   tasksDone,
   tasksTotal,
+  blocks,
 }: Props) {
-  const pct = totalBlocks > 0 ? Math.round((doneBlocks / totalBlocks) * 100) : 0;
+  const byCat = CATEGORIES.map((c) => ({
+    cat: c,
+    mins: blocks
+      .filter((b) => b.category === c.id)
+      .reduce((s, b) => s + Math.max(0, b.end - b.start), 0),
+  }))
+    .filter((x) => x.mins > 0)
+    .sort((a, b) => b.mins - a.mins);
+
+  const iconCls = "h-3.5 w-3.5 text-accent";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-panel shadow-card">
-      <div className="grid grid-cols-2 divide-x divide-y divide-line sm:grid-cols-4 sm:divide-y-0">
-        <Stat label="แผนที่วางไว้ในวันนี้ที่เลือก" value={fmtDuration(plannedMin)} />
-        <Stat label="ตารางที่ทำเสร็จ" value={`${doneBlocks}/${totalBlocks}`} />
-        <Stat label="เวลาโฟกัสวันนี้" value={fmtDuration(focusMin)} accent />
-        <Stat label="สิ่งที่ต้องทำเสร็จ" value={`${tasksDone}/${tasksTotal}`} />
+    <section className="rounded-xl border border-line bg-paper/60 p-2.5 backdrop-blur-sm sm:p-3">
+      {/* ตัวเลขสำคัญ — เลื่อนแนวนอนบนมือถือ */}
+      <div className="no-scrollbar -mx-0.5 flex snap-x gap-2 overflow-x-auto px-0.5 sm:grid sm:grid-cols-4 sm:overflow-visible">
+        <Tile icon={<IconCalendar className={iconCls} />} label="แผนที่วางไว้" value={fmtDuration(plannedMin)} />
+        <Tile icon={<IconCheckCircle className={iconCls} />} label="ตารางที่เสร็จ" value={`${doneBlocks}/${totalBlocks}`} />
+        <Tile icon={<IconBolt className={iconCls} />} label="โฟกัสวันนี้" value={fmtDuration(focusMin)} accent />
+        <Tile icon={<IconListChecks className={iconCls} />} label="สิ่งที่ต้องทำ" value={`${tasksDone}/${tasksTotal}`} />
       </div>
-      <div className="flex items-center gap-3 px-4 pb-3 sm:px-6">
-        <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-soft">
-          <div
-            className="h-full rounded-full bg-accent transition-[width] duration-700 ease-out"
-            style={{ width: `${pct}%` }}
-          />
+
+      {/* สัดส่วนหมวดหมู่ของวันนี้ */}
+      <div className="mt-2.5 rounded-lg border border-line bg-panel px-3.5 py-3 shadow-card">
+        <div className="flex items-center justify-between">
+          <span className="text-[10.5px] font-semibold tracking-[0.06em] text-muted">สัดส่วนเวลาตามหมวดหมู่</span>
+          <span className="tabular text-[11px] font-semibold text-muted">{fmtDuration(plannedMin)}</span>
         </div>
-        <span className="tabular text-[11px] font-semibold text-muted">
-          คืบหน้าตาราง {pct}%
-        </span>
+        {plannedMin > 0 ? (
+          <>
+            <div className="mt-2.5 flex h-2.5 w-full gap-[3px] overflow-hidden rounded-full">
+              {byCat.map(({ cat, mins }, i) => (
+                <span
+                  key={cat.id}
+                  className="anim-fade h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${(mins / plannedMin) * 100}%`,
+                    background: cat.color,
+                    animationDelay: `${i * 60}ms`,
+                  }}
+                  title={`${cat.label} ${fmtDuration(mins)}`}
+                />
+              ))}
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1">
+              {byCat.map(({ cat, mins }) => (
+                <span key={cat.id} className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                  <span className="h-2 w-2 rounded-[3px]" style={{ background: cat.color }} />
+                  {cat.label}
+                  <span className="tabular font-semibold text-ink">{fmtDuration(mins)}</span>
+                </span>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 text-[12px] text-muted">
+            ยังไม่วางแผนกิจกรรม — เพิ่ม{catById("deep").label}หรือหมวดอื่น ๆ แล้วกราฟจะมาตรงนี้
+          </p>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

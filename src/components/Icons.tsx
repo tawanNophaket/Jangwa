@@ -11,6 +11,15 @@ const base: P = {
   strokeLinejoin: "round",
 };
 
+/** โลโก้: หน้าปัดนาฬิกา + เข็มจังหวะ */
+export const IconLogo = (p: P) => (
+  <svg viewBox="0 0 32 32" fill="none" {...p}>
+    <rect x="1.5" y="1.5" width="29" height="29" rx="9" stroke="currentColor" strokeWidth="2.2" />
+    <path d="M16 8.5v7.5l5.2 3" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="16" cy="16" r="1.7" fill="var(--accent)" stroke="none" />
+  </svg>
+);
+
 export const IconPlus = (p: P) => (
   <svg {...base} {...p}>
     <path d="M12 5v14M5 12h14" />
@@ -20,6 +29,13 @@ export const IconPlus = (p: P) => (
 export const IconCheck = (p: P) => (
   <svg {...base} {...p}>
     <path d="M4.5 12.5l5 5L20 6.5" />
+  </svg>
+);
+
+export const IconCheckCircle = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M8.5 12.5l2.5 2.5 4.8-5.5" />
   </svg>
 );
 
@@ -108,8 +124,15 @@ export const IconFlag = (p: P) => (
   </svg>
 );
 
-export const IconArrowDown = (p: P) => (
+export const IconClock = (p: P) => (
   <svg {...base} {...p}>
-    <path d="M12 4.5v15M6 13.5l6 6 6-6" />
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </svg>
+);
+
+export const IconBolt = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M13 2.5L5 13.5h5.5L10.5 21.5 19 10.5h-5.5L13 2.5z" />
   </svg>
 );
